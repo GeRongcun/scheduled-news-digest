@@ -1,0 +1,66 @@
+# Ubuntu 服务器定时跑联播（ecs 示例）
+
+与 Cursor 云端 Automation 二选一；凭据放 `~/.scheduled-news-digest.env`，不进 Git。
+
+## 1. 仓库
+
+```bash
+mkdir -p ~/scheduled-news-digest && cd ~/scheduled-news-digest
+git clone https://github.com/GeRongcun/scheduled-news-digest.git .
+git pull
+```
+
+配置 GitHub 推送（SSH deploy key 或 HTTPS + PAT）。
+
+## 2. 环境变量
+
+```bash
+cp server.env.example ~/.scheduled-news-digest.env
+nano ~/.scheduled-news-digest.env   # 填入 OA_* 与 CURSOR_API_KEY
+chmod 600 ~/.scheduled-news-digest.env
+```
+
+换票自测（勿把 token 贴到聊天）：
+
+```bash
+set -a && source ~/.scheduled-news-digest.env && set +a
+curl -sS -X POST "$OA_BASE/api/v1/auth/integration/token" \
+  -H "Content-Type: application/json" \
+  -d "{\"client_id\":\"$OA_CLIENT_ID\",\"client_secret\":\"$OA_CLIENT_SECRET\"}"
+```
+
+## 3. Python 依赖
+
+```bash
+cd ~/scheduled-news-digest
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## 4. 手动试跑
+
+```bash
+source .venv/bin/activate
+python3 run_daily.py
+```
+
+成功时应：生成 `news/新闻联播速递_YYYYMMDD.txt`、`git push`、OA 发布、终端末为三行回报。
+
+若报 Agent / CLI 相关错误，确认本机可访问 Cursor API，且 `CURSOR_API_KEY` 有效；必要时在服务器安装 [Cursor CLI](https://cursor.com/docs/cli) 后再试。
+
+## 5. Cron（每天 08:00 上海）
+
+```bash
+crontab -e
+```
+
+```cron
+TZ=Asia/Shanghai
+0 8 * * * . $HOME/.scheduled-news-digest.env && cd $HOME/scheduled-news-digest && $HOME/scheduled-news-digest/.venv/bin/python3 run_daily.py >> $HOME/xwlb-daily.log 2>&1
+```
+
+## 6. 其它
+
+- Cursor 网页 Automation 请 **Inactive**，避免重复发帖。
+- OA 集成说明见盐城 OA 主仓 `docs/23新闻联播AI豆包公网接入.md`。
