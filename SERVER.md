@@ -47,7 +47,20 @@ python3 run_daily.py
 
 成功时应：生成 `news/新闻联播速递_YYYYMMDD.txt`、`git push`、OA 发布、终端末为三行回报。
 
-若报 Agent / CLI 相关错误，确认本机可访问 Cursor API，且 `CURSOR_API_KEY` 有效；必要时在服务器安装 [Cursor CLI](https://cursor.com/docs/cli) 后再试。
+若报 `运行失败: run_id=run-...`：
+
+1. 在 [Cursor 仪表盘 Runs](https://cursor.com/dashboard) 搜索该 `run_id` 看失败原因。
+2. **SDK 本地 Agent** 在 ECS 上通常还需安装 **Cursor CLI**（无图形界面亦可）：
+
+```bash
+curl https://cursor.com/install -fsS | bash
+command -v cursor-agent || command -v cursor
+```
+
+3. Git 推送：`git config user.email` / `user.name` 已设，且 `git push` 对 `origin main` 成功。
+4. 手动检查：`git status`、`ls news/` 看 Agent 是否写到一半。
+
+若报 Agent / CLI 相关错误，确认本机可访问 Cursor API，且 `CURSOR_API_KEY` 有效。
 
 ## 5. Cron（每天 08:00 上海）
 

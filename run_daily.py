@@ -83,7 +83,15 @@ def main() -> int:
         return 1
 
     if result.status == "error":
-        print(f"运行失败: run_id={getattr(result, 'id', '?')}", file=sys.stderr)
+        rid = getattr(result, "id", "?")
+        tail = (getattr(result, "result", None) or "").strip()
+        if tail:
+            print(tail, file=sys.stderr)
+        print(
+            f"运行失败: run_id={rid}（在 Cursor 仪表盘 Runs 搜此 ID；"
+            f"无头 Linux 需安装 Cursor CLI，见 SERVER.md）",
+            file=sys.stderr,
+        )
         return 2
 
     text = (result.result or "").strip()
