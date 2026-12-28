@@ -62,22 +62,52 @@ def main() -> int:
         )
         return 1
     model = (os.environ.get("CURSOR_MODEL") or "composer-2.5").strip()
+    runtime = (os.environ.get("SCHEDULED_NEWS_RUNTIME") or "cloud").strip().lower()
+    repo_url = (
+        os.environ.get("SCHEDULED_NEWS_REPO_URL")
+        or "https://github.com/GeRongcun/scheduled-news-digest"
+    ).strip()
+    repo_ref = (os.environ.get("SCHEDULED_NEWS_REPO_REF") or "main").strip()
 
     try:
-        from cursor_sdk import Agent, AgentOptions, CursorAgentError, LocalAgentOptions
+        from cursor_sdk import (
+            Agent,
+            AgentOptions,
+            CloudAgentOptions,
+            CloudRepository,
+            CursorAgentError,
+            LocalAgentOptions,
+        )
     except ImportError:
         print("请先安装依赖: pip3 install -r requirements.txt", file=sys.stderr)
         return 1
 
-    try:
-        result = Agent.prompt(
-            prompt,
-            AgentOptions(
-                api_key=api_key,
-                model=model,
-                local=LocalAgentOptions(cwd=str(REPO_ROOT)),
+    oa_env = {
+        "OA_BASE": os.environ["OA_BASE"],
+        "OA_CLIENT_ID": os.environ["OA_CLIENT_ID"],
+        "OA_CLIENT_SECRET": os.environ["OA_CLIENT_SECRET"],
+    }
+
+    if runtime == "local":
+        agent_options = AgentOptions(
+            api_key=api_key,
+            model=model,
+            local=LocalAgentOptions(cwd=str(REPO_ROOT)),
+        )
+    else:
+        agent_options = AgentOptions(
+            api_key=api_key,
+            model=model,
+            cloud=CloudAgentOptions(
+                repos=[
+                    CloudRepository(url=repo_url, starting_ref=repo_ref),
+                ],
+                env_vars=oa_env,
             ),
         )
+
+    try:
+        result = Agent.prompt(prompt, agent_options)
     except CursorAgentError as err:
         print(f"Agent 启动失败: {err.message}", file=sys.stderr)
         return 1

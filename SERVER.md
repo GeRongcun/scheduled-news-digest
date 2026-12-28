@@ -40,12 +40,16 @@ pip install -r requirements.txt
 
 ## 4. 手动试跑
 
+默认 `SCHEDULED_NEWS_RUNTIME=cloud`：在 Cursor 云端 VM 克隆 GitHub、用 `env_vars` 注入 `OA_*`（不必 Premium Dashboard Secrets），**ECS 无需 `agent login`**。
+
 ```bash
 source .venv/bin/activate
 python3 run_daily.py
 ```
 
-成功时应：生成 `news/新闻联播速递_YYYYMMDD.txt`、`git push`、OA 发布、终端末为三行回报。
+成功时应：GitHub 出现 `news/新闻联播速递_YYYYMMDD.txt` 与提交、OA 发布、终端末为三行回报。
+
+若坚持用本机 Agent：`SCHEDULED_NEWS_RUNTIME=local`，且需 `~/.local/bin/agent` 已登录或 `agent -p --force` 能跑通。
 
 若报 `运行失败: run_id=run-...`：
 
