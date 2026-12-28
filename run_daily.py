@@ -27,6 +27,44 @@ def resolve_prompt() -> str:
     return ""
 
 
+def log(msg: str) -> None:
+    print(msg, flush=True)
+
+
+def stream_run(run) -> None:
+    """边跑边打印阶段，不打印工具参数（避免带出密钥）。"""
+    for message in run.messages():
+        kind = getattr(message, "type", None)
+        if kind is None and isinstance(message, dict):
+            kind = message.get("type")
+        if kind == "status":
+            status = getattr(message, "status", "")
+            detail = getattr(message, "message", "") or ""
+            log(f"[status] {status} {detail}".rstrip())
+        elif kind == "tool_call":
+            name = getattr(message, "name", "?")
+            status = getattr(message, "status", "")
+            log(f"[tool] {name} {status}".rstrip())
+        elif kind == "task":
+            status = getattr(message, "status", "")
+            text = (getattr(message, "text", "") or "").strip().replace("\n", " ")
+            if len(text) > 120:
+                text = text[:120] + "…"
+            log(f"[task] {status} {text}".rstrip())
+        elif kind == "assistant":
+            content = getattr(getattr(message, "message", None), "content", ()) or ()
+            for block in content:
+                if getattr(block, "type", None) != "text":
+                    continue
+                text = (getattr(block, "text", "") or "").strip()
+                if not text:
+                    continue
+                one_line = text.replace("\n", " ")
+                if len(one_line) > 160:
+                    one_line = one_line[:160] + "…"
+                log(f"[assistant] {one_line}")
+
+
 def load_env_file(path: Path) -> None:
     if not path.is_file():
         return
@@ -106,10 +144,26 @@ def main() -> int:
             ),
         )
 
+    log(f"[start] runtime={runtime} model={model}")
+    if runtime != "local":
+        log(f"[start] repo={repo_url} ref={repo_ref}")
+    log("[start] 正在创建 Agent，云端拉仓后才会开始抓联播，这一步可能要几分钟")
+
     try:
-        result = Agent.prompt(prompt, agent_options)
+        with Agent.create(
+            api_key=api_key,
+            model=model,
+            local=agent_options.local,
+            cloud=agent_options.cloud,
+        ) as agent:
+            run = agent.send(prompt)
+            rid = getattr(run, "id", "") or ""
+            if rid:
+                log(f"[start] run_id={rid}")
+            stream_run(run)
+            result = run.wait()
     except CursorAgentError as err:
-        print(f"Agent 启动失败: {err.message}", file=sys.stderr)
+        print(f"Agent 启动失败: {err.message}", file=sys.stderr, flush=True)
         return 1
 
     if result.status == "error":
