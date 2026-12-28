@@ -8,7 +8,23 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent
 PROMPT_SHORT = REPO_ROOT / ".cursor-automation-instructions-short.txt"
+PROMPT_FULL = REPO_ROOT / ".cursor-automation-prompt.txt"
 DEFAULT_ENV_FILE = Path.home() / ".scheduled-news-digest.env"
+# 短指令未提交仓库时仍可跑（依赖 PROMPT_FULL）
+DEFAULT_AGENT_PROMPT = (
+    "你是每日自动化任务执行器。本任务唯一规范来源为本仓库根目录 .cursor-automation-prompt.txt。"
+    "先用 Read 读取该文件全文，再逐条严格执行（上海时区算昨天、央视抓取、纯文本版式、"
+    "写入 news/ 并 git 提交、OA HTTPS 三步、三行回报）。不得偏离文件；"
+    "不得输出 client_secret、token 或 OA 密钥。"
+)
+
+
+def resolve_prompt() -> str:
+    if PROMPT_SHORT.is_file():
+        return PROMPT_SHORT.read_text(encoding="utf-8").strip()
+    if PROMPT_FULL.is_file():
+        return DEFAULT_AGENT_PROMPT.strip()
+    return ""
 
 
 def load_env_file(path: Path) -> None:
@@ -38,10 +54,13 @@ def main() -> int:
             print(f"缺少 {name}（~/.scheduled-news-digest.env）", file=sys.stderr)
             return 1
 
-    if not PROMPT_SHORT.is_file():
-        print(f"缺少 {PROMPT_SHORT}", file=sys.stderr)
+    prompt = resolve_prompt()
+    if not prompt:
+        print(
+            f"缺少 {PROMPT_SHORT.name} 或 {PROMPT_FULL.name}",
+            file=sys.stderr,
+        )
         return 1
-    prompt = PROMPT_SHORT.read_text(encoding="utf-8").strip()
     model = (os.environ.get("CURSOR_MODEL") or "composer-2.5").strip()
 
     try:
