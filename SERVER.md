@@ -1,6 +1,6 @@
 # Ubuntu 服务器定时跑联播（ecs 示例）
 
-与 Cursor 云端 Automation 二选一；凭据放 `~/.scheduled-news-digest.env`，不进 Git。
+与 Cursor 云端 Automation 二选一；凭据放仓库根目录 `.scheduled-news-digest.env`（已 gitignore），不进 Git。
 
 ## 1. 仓库
 
@@ -15,15 +15,15 @@ git pull
 ## 2. 环境变量
 
 ```bash
-cp server.env.example ~/.scheduled-news-digest.env
-nano ~/.scheduled-news-digest.env   # 填入 OA_* 与 CURSOR_API_KEY
-chmod 600 ~/.scheduled-news-digest.env
+cp server.env.example .scheduled-news-digest.env
+nano .scheduled-news-digest.env   # 填入 OA_* 与 CURSOR_API_KEY
+chmod 600 .scheduled-news-digest.env
 ```
 
 换票自测（勿把 token 贴到聊天）：
 
 ```bash
-set -a && source ~/.scheduled-news-digest.env && set +a
+set -a && source .scheduled-news-digest.env && set +a
 curl -sS -X POST "$OA_BASE/api/v1/auth/integration/token" \
   -H "Content-Type: application/json" \
   -d "{\"client_id\":\"$OA_CLIENT_ID\",\"client_secret\":\"$OA_CLIENT_SECRET\"}"
@@ -74,7 +74,7 @@ crontab -e
 
 ```cron
 TZ=Asia/Shanghai
-0 8 * * * . $HOME/.scheduled-news-digest.env && cd $HOME/scheduled-news-digest && $HOME/scheduled-news-digest/.venv/bin/python3 run_daily.py >> $HOME/xwlb-daily.log 2>&1
+0 8 * * * . $HOME/scheduled-news-digest/.scheduled-news-digest.env && cd $HOME/scheduled-news-digest && $HOME/scheduled-news-digest/.venv/bin/python3 run_daily.py >> $HOME/xwlb-daily.log 2>&1
 ```
 
 ## 6. 其它
