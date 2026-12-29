@@ -66,7 +66,7 @@ command -v cursor-agent || command -v cursor
 
 若报 Agent / CLI 相关错误，确认本机可访问 Cursor API，且 `CURSOR_API_KEY` 有效。
 
-## 5. Cron（每天 08:00 上海）
+## 5. Cron（每天 07:00 上海）
 
 不要在 crontab 里 `source` 凭据文件（secret 里的特殊字符会让整行静默失败）。包装脚本 `run_daily.sh` 只调 venv 里的 Python，由 `run_daily.py` 读 `.scheduled-news-digest.env`。
 
@@ -79,16 +79,16 @@ chmod +x run_daily.sh install_cron.sh
 ./install_cron.sh
 ```
 
-`install_cron.sh` 会：启动 `cron` 服务（若已停）、写入下面这条（`CRON_TZ` 保证按上海时间 08:00 触发，避免 ECS 系统时区是 UTC 时对不上）：
+`install_cron.sh` 会：启动 `cron` 服务（若已停）、写入下面这条（`CRON_TZ` 保证按上海时间 07:00 触发，避免 ECS 系统时区是 UTC 时对不上）：
 
 ```cron
 SHELL=/bin/bash
 CRON_TZ=Asia/Shanghai
 TZ=Asia/Shanghai
-0 8 * * * /home/gerc/scheduled-news-digest/run_daily.sh
+0 7 * * * /home/gerc/scheduled-news-digest/run_daily.sh
 ```
 
-马上验证（不必等到明天 8 点）：
+马上验证（不必等到明天 7 点）：
 
 ```bash
 ~/scheduled-news-digest/run_daily.sh
@@ -105,7 +105,7 @@ systemctl is-active cron
 |------|------|
 | `crontab -l` 为空或没有 `run_daily.sh` | 再跑一次 `./install_cron.sh` |
 | `systemctl is-active cron` 不是 `active` | `sudo apt-get install -y cron && sudo systemctl enable --now cron` |
-| 8 点没跑、下午才跑 | 系统时区是 UTC；必须带 `CRON_TZ=Asia/Shanghai`（安装脚本已写） |
+| 7 点没跑、下午才跑 | 系统时区是 UTC；必须带 `CRON_TZ=Asia/Shanghai`（安装脚本已写） |
 | 日志有 `缺少 CURSOR_API_KEY` | 把 Cursor API key 写入 `.scheduled-news-digest.env` |
 | 日志有 `Agent 启动失败` | 看 [Cursor 仪表盘 Runs](https://cursor.com/dashboard)，确认 API key 有效、云端能拉 GitHub |
 

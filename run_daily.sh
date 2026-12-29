@@ -14,6 +14,13 @@ ENV_FILE="$REPO/.scheduled-news-digest.env"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
 touch "$LOG" 2>/dev/null || LOG="/tmp/xwlb-daily.log"
 
+if [[ -t 1 ]]; then
+  echo "已开始跑联播，终端不再刷输出。"
+  echo "日志: $LOG"
+  echo "云端拉仓可能要几分钟。另开一个 SSH 窗口看进度:"
+  echo "  tail -f $LOG"
+fi
+
 if command -v flock >/dev/null 2>&1; then
   exec 9>"$LOCK"
   if ! flock -n 9; then

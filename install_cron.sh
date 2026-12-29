@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 安装 / 覆盖「每天 08:00 上海」crontab，并检查 cron 服务。
+# 安装 / 覆盖「每天 07:00 上海」crontab，并检查 cron 服务。
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")" && pwd)"
@@ -34,7 +34,7 @@ BLOCK="${MARKER}
 SHELL=/bin/bash
 CRON_TZ=Asia/Shanghai
 TZ=Asia/Shanghai
-0 8 * * * ${WRAPPER}"
+0 7 * * * ${WRAPPER}"
 
 TMP="$(mktemp)"
 trap 'rm -f "$TMP"' EXIT
@@ -46,7 +46,7 @@ else
   printf '%s\n' "$BLOCK" | crontab -
 fi
 
-echo "已写入 crontab（每天 08:00 Asia/Shanghai → $WRAPPER）："
+echo "已写入 crontab（每天 07:00 Asia/Shanghai → $WRAPPER）："
 echo "-----"
 crontab -l
 echo "-----"
