@@ -29,22 +29,58 @@ if [[ -n "$CRON_SVC" ]]; then
   echo "cron 服务: $(systemctl is-active "$CRON_SVC" 2>/dev/null || echo unknown)"
 fi
 
-MARKER="# scheduled-news-digest daily"
-BLOCK="${MARKER}
-SHELL=/bin/bash
+HEADER="SHELL=/bin/bash
 CRON_TZ=Asia/Shanghai
-TZ=Asia/Shanghai
-0 7 * * * ${WRAPPER}"
+TZ=Asia/Shanghai"
+MARKER="# scheduled-news-digest daily"
+JOB="0 7 * * * ${WRAPPER}"
+
+is_ours() {
+  local line="$1"
+  case "$line" in
+    *run_daily.sh*|*run_daily.py*|*xwlb-daily*|*scheduled-news-digest*)
+      return 0
+      ;;
+  esac
+  if printf '%s' "$line" | grep -qE '^# 每天.*定时推送'; then
+    return 0
+  fi
+  case "$line" in
+    'SHELL=/bin/bash'|'CRON_TZ=Asia/Shanghai'|'TZ=Asia/Shanghai')
+      return 0
+      ;;
+  esac
+  return 1
+}
 
 TMP="$(mktemp)"
 trap 'rm -f "$TMP"' EXIT
-# 去掉本任务旧行，保留用户其它 crontab
-crontab -l 2>/dev/null | grep -vE 'scheduled-news-digest|xwlb-daily|run_daily\.sh|run_daily\.py' >"$TMP" || true
-if [[ -s "$TMP" ]]; then
-  printf '%s\n\n%s\n' "$(cat "$TMP")" "$BLOCK" | crontab -
-else
-  printf '%s\n' "$BLOCK" | crontab -
-fi
+: >"$TMP"
+prev_blank=1
+while IFS= read -r line || [[ -n "$line" ]]; do
+  if is_ours "$line"; then
+    continue
+  fi
+  if [[ -z "$line" ]]; then
+    if [[ "$prev_blank" -eq 1 ]]; then
+      continue
+    fi
+    prev_blank=1
+    printf '\n' >>"$TMP"
+    continue
+  fi
+  prev_blank=0
+  printf '%s\n' "$line" >>"$TMP"
+done < <(crontab -l 2>/dev/null || true)
+
+{
+  printf '%s\n\n' "$HEADER"
+  if [[ -s "$TMP" ]]; then
+    cat "$TMP"
+    printf '\n'
+  fi
+  printf '%s\n%s\n' "$MARKER" "$JOB"
+} | crontab -
 
 echo "已写入 crontab（每天 07:00 Asia/Shanghai → $WRAPPER）："
 echo "-----"
