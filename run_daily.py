@@ -9,11 +9,13 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent
 PROMPT_SHORT = REPO_ROOT / ".cursor-automation-instructions-short.txt"
 PROMPT_FULL = REPO_ROOT / ".cursor-automation-prompt.txt"
-DEFAULT_ENV_FILE = Path.home() / ".scheduled-news-digest.env"
+REPO_ENV_FILE = REPO_ROOT / ".scheduled-news-digest.env"
+HOME_ENV_FILE = Path.home() / ".scheduled-news-digest.env"
 # 短指令未提交仓库时仍可跑（依赖 PROMPT_FULL）
 DEFAULT_AGENT_PROMPT = (
     "你是每日自动化任务执行器。本任务唯一规范来源为本仓库根目录 .cursor-automation-prompt.txt。"
-    "先用 Read 读取该文件全文，再逐条严格执行（上海时区算昨天、央视抓取、纯文本版式、"
+    "先用 Read 读取该文件全文，再逐条严格执行（日期默认昨天、用户点名则用该日；"
+    "day/YYYYMMDD.shtml 拉原始 HTML 清单；contentinfo 取正文；纯文本版式；"
     "写入 news/ 并 git 提交、OA HTTPS 三步、三行回报）。不得偏离文件；"
     "不得输出 client_secret、token 或 OA 密钥。"
 )
@@ -80,16 +82,18 @@ def load_env_file(path: Path) -> None:
 
 
 def main() -> int:
-    load_env_file(DEFAULT_ENV_FILE)
+    # 项目目录优先，家目录仅作兼容后备；已在环境中的变量不覆盖
+    load_env_file(REPO_ENV_FILE)
     load_env_file(REPO_ROOT / ".env")
+    load_env_file(HOME_ENV_FILE)
 
     api_key = (os.environ.get("CURSOR_API_KEY") or "").strip()
     if not api_key:
-        print("缺少 CURSOR_API_KEY（写入 ~/.scheduled-news-digest.env）", file=sys.stderr)
+        print("缺少 CURSOR_API_KEY（写入项目目录 .scheduled-news-digest.env）", file=sys.stderr)
         return 1
     for name in ("OA_BASE", "OA_CLIENT_ID", "OA_CLIENT_SECRET"):
         if not (os.environ.get(name) or "").strip():
-            print(f"缺少 {name}（~/.scheduled-news-digest.env）", file=sys.stderr)
+            print(f"缺少 {name}（写入项目目录 .scheduled-news-digest.env）", file=sys.stderr)
             return 1
 
     prompt = resolve_prompt()
